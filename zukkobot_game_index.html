@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZukkoBot — English Grammar Quiz</title>
+<style>
+:root{color-scheme:dark;--bg:#07152f;--card:#10264d;--blue:#2878ff;--gold:#ffd166;--muted:#b9c9e8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Arial,sans-serif;background:radial-gradient(circle at top,#173d78,#07152f 65%);color:#fff;display:flex;justify-content:center;padding:22px 14px}
+main{width:min(100%,520px)}.brand{text-align:center;margin:10px 0 20px}.logo{font-size:42px}.brand h1{margin:5px 0;font-size:27px}.brand p{margin:0;color:var(--muted)}
+.card{background:rgba(16,38,77,.96);border:1px solid #31558a;border-radius:20px;padding:20px;box-shadow:0 15px 40px #0005}
+.top{display:flex;justify-content:space-between;color:var(--muted);font-size:14px}.bar{height:8px;background:#263d62;border-radius:20px;margin:13px 0 20px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#28a4ff,#70e1ff);width:0%}
+.level{color:var(--gold);font-weight:bold;font-size:13px}.question{font-size:22px;line-height:1.35;margin:12px 0 18px}
+.answers{display:grid;gap:10px}.answer{border:1px solid #42618d;background:#18365f;color:white;text-align:left;padding:14px;border-radius:12px;font-size:16px;cursor:pointer}.answer:disabled{cursor:default;opacity:1}.answer.correct{background:#176a4b;border-color:#45d39a}.answer.wrong{background:#8b2d3b;border-color:#ff8290}
+.feedback{min-height:54px;line-height:1.4;color:var(--muted);margin:14px 0}.btn{width:100%;border:0;border-radius:12px;padding:15px;background:var(--blue);color:white;font-size:17px;font-weight:bold;cursor:pointer}.btn:disabled{opacity:.4;cursor:default}.small{text-align:center;color:var(--muted);font-size:13px;margin-top:14px}.hidden{display:none}.result{text-align:center}.score{font-size:42px;color:var(--gold);font-weight:bold;margin:12px}
+</style>
+</head>
+<body>
+<main>
+ <header class="brand"><div class="logo">🤖🇬🇧</div><h1>ZukkoBot</h1><p>English Grammar Quiz</p></header>
+ <section class="card" id="game">
+  <div class="top"><span id="counter">Savol 1 / 10</span><span>⭐ <b id="score">0</b> ball</span></div>
+  <div class="bar"><div class="fill" id="progress"></div></div>
+  <div class="level" id="level">BEGINNER</div>
+  <div class="question" id="question"></div>
+  <div class="answers" id="answers"></div>
+  <div class="feedback" id="feedback">Javobni tanlang.</div>
+  <button class="btn" id="next" disabled>Keyingi savol →</button>
+ </section>
+ <section class="card result hidden" id="result">
+  <div class="logo">🏆</div><h2>Test tugadi!</h2><div class="score" id="finalScore"></div><p id="message"></p>
+  <button class="btn" onclick="restart()">Qayta o‘ynash</button>
+ </section>
+ <p class="small">Har bir to‘g‘ri javob uchun 10 ball</p>
+</main>
+<script>
+const questions=[
+{l:"BEGINNER",q:"She ___ a student.",a:["am","is","are","be"],c:1,e:"She bilan is ishlatiladi: She is a student. — U talaba."},
+{l:"A1",q:"They ___ football every Sunday.",a:["plays","playing","play","played"],c:2,e:"They bilan Present Simple zamonida play ishlatiladi."},
+{l:"A1",q:"I have lived here ___ 2020.",a:["for","since","from","during"],c:1,e:"Since aniq boshlanish vaqtini bildiradi: since 2020."},
+{l:"A2",q:"There isn't ___ milk in the fridge.",a:["many","a few","much","few"],c:2,e:"Milk sanalmaydigan ot. Inkor gapda much ishlatiladi."},
+{l:"A2",q:"If it rains, we ___ at home.",a:["stay","stayed","will stay","would stay"],c:2,e:"First Conditional: If + Present Simple, will + verb."},
+{l:"B1",q:"The book ___ by millions of people.",a:["reads","is read","read","is reading"],c:1,e:"Majhul nisbat: is + V3. The book is read."},
+{l:"B1",q:"I wish I ___ more free time.",a:["have","will have","had","am having"],c:2,e:"Hozirgi istak uchun I wish + Past Simple ishlatiladi."},
+{l:"B2",q:"Hardly had we arrived ___ it started raining.",a:["than","when","then","while"],c:1,e:"Hardly ... when ... tuzilmasi ishlatiladi."},
+{l:"C1",q:"Not only ___ late, but he also forgot the keys.",a:["he was","was he","he is","is he"],c:1,e:"Not only gap boshida kelsa, inversiya bo‘ladi: was he."},
+{l:"C2",q:"Were the plan ___, we would need more time.",a:["change","changed","to change","changing"],c:2,e:"Were + subject + to-infinitive — rasmiy shart mayli."}
+];
+let index=0,score=0,answered=false;
+const $=id=>document.getElementById(id);
+function render(){
+ const x=questions[index];answered=false;
+ $("counter").textContent=`Savol ${index+1} / ${questions.length}`;
+ $("score").textContent=score;$("progress").style.width=`${index/questions.length*100}%`;
+ $("level").textContent=x.l;$("question").textContent=x.q;$("feedback").textContent="Javobni tanlang.";
+ $("next").disabled=true;$("next").textContent=index===questions.length-1?"Natijani ko‘rish":"Keyingi savol →";
+ $("answers").innerHTML="";
+ x.a.forEach((v,i)=>{const b=document.createElement("button");b.className="answer";b.textContent=String.fromCharCode(65+i)+". "+v;b.onclick=()=>choose(i);$("answers").appendChild(b)});
+}
+function choose(i){
+ if(answered)return;answered=true;const x=questions[index];const buttons=[...$("answers").children];
+ buttons.forEach((b,n)=>{b.disabled=true;if(n===x.c)b.classList.add("correct");if(n===i&&i!==x.c)b.classList.add("wrong")});
+ if(i===x.c){score+=10;$("feedback").textContent="✅ To‘g‘ri! +10 ball. "+x.e}else{$("feedback").textContent="❌ Noto‘g‘ri. To‘g‘ri javob: "+x.a[x.c]+". "+x.e}
+ $("score").textContent=score;$("next").disabled=false;
+}
+$("next").onclick=()=>{if(index<questions.length-1){index++;render()}else finish()};
+function finish(){$("game").classList.add("hidden");$("result").classList.remove("hidden");$("finalScore").textContent=score+" / 100 ball";$("message").textContent=score>=80?"Ajoyib natija! 🌟":score>=50?"Yaxshi! Mashq qilishda davom et!":"Yana urinib ko‘r! Sen uddalaysan!"}
+function restart(){index=0;score=0;$("result").classList.add("hidden");$("game").classList.remove("hidden");render()}
+render();
+</script>
+</body>
+</html>
